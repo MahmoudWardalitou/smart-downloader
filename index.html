@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YT Downloader – Pro & Smart</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M30.4,1.8l-23,13.3c-2.4,1.4-3.9,4-3.9,6.8v26.6c0,2.8,1.5,5.4,3.9,6.8l23,13.3c2.4,1.4,5.4,1.4,7.8,0l23-13.3c2.4-1.4,3.9-4,3.9-6.8V21.8c0-2.8-1.5-5.4-3.9-6.8l-23-13.3C35.8,0.4,32.8,0.4,30.4,1.8z' fill='%236366f1'/%3E%3Cpath d='M43.8,43.2l15.6-9c0.7-0.4,0.7-1.4,0-1.8l-15.6-9c-0.7-0.4-1.6,0.1-1.6,0.9v18C42.2,43.1,43.1,43.6,43.8,43.2z' fill='%23fff'/%3E%3C/svg%3E">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+    <style>
+        :root {
+            --bg-light: 240 50% 98%; /* gray-50 */
+            --bg-dark: 240 10% 3.9%;  /* gray-950 */
+            --glow-color: 243 94% 63%; /* indigo-500 */
+        }
+        html { 
+            font-family: 'Sora', sans-serif;
+            transition: background-color 0.5s, color 0.5s; 
+        }
+        
+        /* Animation d'apparition */
+        @keyframes slide-up-fade {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-up-fade {
+            animation: slide-up-fade 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+        }
+
+        /* Effet "Glassmorphism" pour la carte principale */
+        .glass-card {
+            background-color: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+        }
+        .dark .glass-card {
+            background-color: rgba(17, 24, 39, 0.6); /* gray-900 */
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Barre de progression améliorée */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 10px 0px rgba(var(--glow-color), 0.5); }
+            50% { box-shadow: 0 0 20px 5px rgba(var(--glow-color), 0.7); }
+        }
+        .progress-bar {
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: pulse-glow 2.5s infinite ease-in-out;
+        }
+
+        /* Inputs personnalisés */
+        .custom-input {
+            transition: all 0.2s ease-in-out;
+        }
+        .custom-input:focus-within {
+            box-shadow: 0 0 0 3px rgba(var(--glow-color), 0.4);
+        }
+
+        .drag-area-highlight {
+            border-color: #6366f1; /* indigo-500 */
+            background-color: rgba(99, 102, 241, 0.1);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-950 text-gray-800 dark:text-gray-100 transition-colors duration-500">
+    <div class="min-h-screen w-full flex items-center justify-center p-4 bg-cover bg-center" style="background-image: linear-gradient(to top, #e6e9f0 0%, #eef1f5 100%);">
+        <div class="w-full max-w-2xl space-y-6">
+            <header class="flex justify-between items-center animate-slide-up-fade" style="animation-delay: 100ms;">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-indigo-500 rounded-lg flex items-center justify-center shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path><path d="M12 12l5.66-5.66"></path><path d="M12 12L6.34 6.34"></path><path d="M12 12v8"></path></svg>
+                    </div>
+                    <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Smart Downloader</h1>
+                </div>
+                <button id="dark-mode-toggle" class="p-2 rounded-full hover:bg-gray-500/10 transition-colors">
+                    <svg id="moon-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+                    <svg id="sun-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="hidden"><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path><path d="M12 3v1"></path><path d="M12 20v1"></path><path d="M3 12h1"></path><path d="M20 12h1"></path><path d="m18.364 5.636-.707.707"></path><path d="m6.343 17.657-.707.707"></path><path d="m18.364 18.364-.707-.707"></path><path d="m6.343 6.343-.707-.707"></path></svg>
+                </button>
+            </header>
+
+            <main class="glass-card rounded-2xl p-8 space-y-6 animate-slide-up-fade" style="animation-delay: 200ms;">
+                <div class="bg-gray-200 dark:bg-gray-800 p-1 rounded-lg grid grid-cols-2 gap-1">
+                    <button id="tab-single" class="px-4 py-2 text-sm font-semibold rounded-md transition-colors bg-white dark:bg-gray-700 text-indigo-500 dark:text-white shadow">Single Video</button>
+                    <button id="tab-batch" class="px-4 py-2 text-sm font-semibold rounded-md transition-colors text-gray-500 dark:text-gray-400">Batch Download</button>
+                </div>
+
+                <div id="form-single">
+                    <div class="relative custom-input bg-white/50 dark:bg-gray-800/50 rounded-lg shadow-inner">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.72"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.72"></path></svg>
+                        <input id="url-input" type="text" placeholder="Paste YouTube link here..." class="w-full pl-10 pr-4 py-3 bg-transparent border-none rounded-lg focus:outline-none focus:ring-0">
+                    </div>
+                </div>
+                <div id="form-batch" class="hidden">
+                    <div id="drag-area" class="mt-1 flex justify-center px-6 py-10 border-2 border-gray-300 dark:border-gray-600 border-dashed rounded-md transition-all">
+                        <div class="space-y-1 text-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="mx-auto text-gray-400"><path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M2.28 16.72a2.28 2.28 0 0 0 3.2 3.2l7.4-7.4"></path><path d="M3 15h3v3"></path></svg>
+                            <div class="flex text-sm text-gray-600 dark:text-gray-400">
+                                <label for="batch-upload-input" class="relative cursor-pointer rounded-md font-medium text-indigo-500 hover:text-indigo-400">
+                                    <span>Upload a file</span>
+                                    <input id="batch-upload-input" type="file" class="sr-only" accept=".txt">
+                                </label>
+                                <p class="pl-1">or drag and drop</p>
+                            </div>
+                            <p id="batch-file-info" class="text-xs text-gray-500">TXT file with one YouTube link per line</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <select id="format-select" class="w-full px-3 py-3 bg-white/50 dark:bg-gray-800/50 border-none rounded-lg shadow-inner focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                    <select id="quality-select" class="w-full px-3 py-3 bg-white/50 dark:bg-gray-800/50 border-none rounded-lg shadow-inner focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </div>
+                
+                <button id="download-button" class="w-full flex items-center justify-center gap-3 px-4 py-3 font-bold text-white bg-indigo-500 rounded-lg shadow-lg hover:bg-indigo-600 disabled:bg-gray-400 disabled:cursor-not-allowed transform hover:-translate-y-0.5 transition-all">
+                    <span id="download-button-content">Download Now</span>
+                </button>
+                
+                <div id="status-container" class="hidden pt-4 space-y-2">
+                    <div class="relative w-full bg-gray-200 dark:bg-gray-700 rounded-full h-5 overflow-hidden shadow-inner">
+                        <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 to-purple-500 h-full rounded-full progress-bar"></div>
+                        <div id="progress-percent" class="absolute inset-0 flex items-center justify-center text-xs font-bold text-white tracking-wider">0%</div>
+                    </div>
+                    <div class="flex justify-between items-center text-xs font-mono text-gray-600 dark:text-gray-400 pt-1">
+                        <span id="status-size">0 MB / 0 MB</span>
+                        <span id="status-speed">0 MB/s</span>
+                        <span id="status-eta">ETA: --:--</span>
+                    </div>
+                    <div id="status-text" class="text-center text-sm pt-2 h-5"></div>
+                </div>
+            </main>
+
+            <div id="history-section" class="hidden space-y-3 animate-slide-up-fade" style="animation-delay: 300ms;">
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white px-2">Recent Downloads</h2>
+                <div id="history-list" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // ... (Toute la logique JavaScript reste exactement la même que la version précédente)
+            let activeTab = 'single';
+            let isProcessing = false;
+            let batchLinks = [];
+
+            const urlInput = document.getElementById('url-input');
+            const formatSelect = document.getElementById('format-select');
+            const qualitySelect = document.getElementById('quality-select');
+            const downloadButton = document.getElementById('download-button');
+            const downloadButtonContent = document.getElementById('download-button-content');
+            const batchUploadInput = document.getElementById('batch-upload-input');
+            const batchFileInfo = document.getElementById('batch-file-info');
+            const tabSingle = document.getElementById('tab-single');
+            const tabBatch = document.getElementById('tab-batch');
+            const formSingle = document.getElementById('form-single');
+            const formBatch = document.getElementById('form-batch');
+            const historySection = document.getElementById('history-section');
+            const historyList = document.getElementById('history-list');
+            const darkModeToggle = document.getElementById('dark-mode-toggle');
+            const moonIcon = document.getElementById('moon-icon');
+            const sunIcon = document.getElementById('sun-icon');
+            const dragArea = document.getElementById('drag-area');
+            const statusContainer = document.getElementById('status-container');
+            const progressBar = document.getElementById('progress-bar');
+            const progressPercent = document.getElementById('progress-percent');
+            const statusText = document.getElementById('status-text');
+            const statusSize = document.getElementById('status-size');
+            const statusSpeed = document.getElementById('status-speed');
+            const statusEta = document.getElementById('status-eta');
+
+            const qualityOptions = {
+                mp4: ['1080p', '720p', '480p', '360p'],
+                mp3: ['320kbps', '192kbps', '128kbps', '64kbps'],
+            };
+            
+            const socket = io(window.location.origin, { path: "/socket.io/" });
+
+            socket.on('connect', () => console.log('Connected to backend server!'));
+            socket.on('disconnect', () => { if(isProcessing) { statusText.textContent = 'Disconnected.'; } });
+
+            socket.on('progress_update', (data) => {
+                progressBar.style.width = `${data.percent}%`;
+                progressPercent.textContent = `${Math.round(data.percent)}%`;
+                statusText.textContent = data.status;
+                statusSize.textContent = data.total ? `${data.downloaded} / ${data.total}` : data.downloaded;
+                statusSpeed.textContent = data.speed;
+                statusEta.textContent = `ETA: ${data.eta}`;
+            });
+
+            socket.on('download_ready', (data) => {
+                statusText.innerHTML = `✅ <span class="font-semibold text-green-500">Download Complete!</span>`;
+                const a = document.createElement('a');
+                a.href = data.url;
+                a.download = data.filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                toggleProcessing(false);
+                fetchAndRenderHistory();
+            });
+
+            socket.on('download_error', (data) => {
+                statusText.innerHTML = `❌ <span class="font-semibold text-red-500">Error:</span> ${data.error}`;
+                progressPercent.textContent = 'Error';
+                progressBar.style.width = '100%';
+                progressBar.classList.remove('from-indigo-500', 'to-purple-500');
+                progressBar.classList.add('bg-red-500');
+                toggleProcessing(false);
+            });
+
+            function updateQualityOptions() {
+                qualitySelect.innerHTML = '';
+                (qualityOptions[formatSelect.value] || []).forEach(q => qualitySelect.add(new Option(q, q)));
+            }
+
+            function toggleProcessing(processing) {
+                isProcessing = processing;
+                [urlInput, formatSelect, qualitySelect, downloadButton, batchUploadInput].forEach(el => el.disabled = processing);
+                const buttonText = 'Download Now';
+                downloadButtonContent.innerHTML = processing ? `<div class="w-5 h-5 border-2 border-white/50 border-t-white rounded-full animate-spin mx-auto"></div>` : buttonText;
+            }
+
+            async function fetchAndRenderHistory() {
+                try {
+                    const response = await fetch('/api/recent-downloads');
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (data.history && data.history.length > 0) {
+                        historySection.classList.remove('hidden');
+                        historyList.innerHTML = data.history.map(item => {
+                            const icon = item.format === 'mp3' ? 
+                                `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-pink-500 flex-shrink-0"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>` :
+                                `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-purple-500 flex-shrink-0"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line></svg>`;
+                            return `
+                                <div class="glass-card p-3 rounded-lg flex items-center justify-between transition-all hover:shadow-lg gap-2">
+                                    <div class="flex items-center gap-4 flex-grow min-w-0">
+                                        ${icon}
+                                        <div class="min-w-0">
+                                            <p class="font-semibold text-sm text-gray-800 dark:text-gray-200 truncate" title="${item.originalTitle}">${item.originalTitle}</p>
+                                            <p class="text-xs text-gray-500 dark:text-gray-400">${item.quality} • ${item.format.toUpperCase()} • ${item.date}</p>
+                                        </div>
+                                    </div>
+                                    <a href="/downloads/${encodeURIComponent(item.name)}" download class="p-2 text-gray-500 hover:text-indigo-500 hover:bg-gray-500/10 dark:hover:bg-gray-700/50 rounded-md transition-all" title="Download again">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                    </a>
+                                </div>`;
+                        }).join('');
+                    }
+                } catch (error) { console.error("Could not fetch history:", error); }
+            }
+
+            function handleDownload() {
+                if (isProcessing) return;
+                if (activeTab === 'single' && !urlInput.value) { return; }
+                if (activeTab === 'batch' && batchLinks.length === 0) { return; }
+
+                toggleProcessing(true);
+                statusContainer.classList.remove('hidden');
+                statusContainer.classList.add('animate-slide-up-fade');
+                progressBar.style.width = '0%';
+                progressPercent.textContent = '0%';
+                progressBar.classList.remove('bg-red-500');
+                progressBar.classList.add('from-indigo-500', 'to-purple-500');
+                statusText.textContent = 'Sending request...';
+
+                const payload = {
+                    format: formatSelect.value,
+                    quality: qualitySelect.value,
+                };
+
+                if (activeTab === 'single') {
+                    payload.url = urlInput.value;
+                    socket.emit('start_download_single', payload);
+                } else {
+                    payload.urls = batchLinks;
+                    socket.emit('start_download_batch', payload);
+                }
+            }
+
+            function switchTab(tab) {
+                activeTab = tab;
+                const isSingle = tab === 'single';
+                formSingle.classList.toggle('hidden', !isSingle);
+                formBatch.classList.toggle('hidden', isSingle);
+                
+                tabSingle.classList.toggle('bg-white', isSingle);
+                tabSingle.classList.toggle('dark:bg-gray-700', isSingle);
+                tabSingle.classList.toggle('text-indigo-500', isSingle);
+                tabSingle.classList.toggle('dark:text-white', isSingle);
+                tabSingle.classList.toggle('shadow', isSingle);
+                tabSingle.classList.toggle('text-gray-500', !isSingle);
+                tabSingle.classList.toggle('dark:text-gray-400', !isSingle);
+
+                tabBatch.classList.toggle('bg-white', !isSingle);
+                tabBatch.classList.toggle('dark:bg-gray-700', !isSingle);
+                tabBatch.classList.toggle('text-indigo-500', !isSingle);
+                tabBatch.classList.toggle('dark:text-white', !isSingle);
+                tabBatch.classList.toggle('shadow', !isSingle);
+                tabBatch.classList.toggle('text-gray-500', isSingle);
+                tabBatch.classList.toggle('dark:text-gray-400', isSingle);
+            }
+
+            function applyDarkMode(isDark) {
+                document.documentElement.classList.toggle('dark', isDark);
+                moonIcon.classList.toggle('hidden', isDark);
+                sunIcon.classList.toggle('hidden', !isDark);
+                localStorage.setItem('yt_dark_mode', isDark);
+            }
+
+            function handleFile(file) {
+                if (file && file.type === "text/plain") {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        batchLinks = event.target.result.split('\n').map(link => link.trim()).filter(Boolean);
+                        batchFileInfo.textContent = `${batchLinks.length} links loaded from ${file.name}`;
+                    };
+                    reader.readAsText(file);
+                } else {
+                    batchLinks = [];
+                    batchFileInfo.textContent = 'Please upload a valid .txt file.';
+                }
+            }
+
+            downloadButton.addEventListener('click', handleDownload);
+            tabSingle.addEventListener('click', () => switchTab('single'));
+            tabBatch.addEventListener('click', () => switchTab('batch'));
+            formatSelect.addEventListener('change', updateQualityOptions);
+            formatSelect.innerHTML = `<option value="mp4">MP4 (Video)</option><option value="mp3">MP3 (Audio)</option>`;
+            darkModeToggle.addEventListener('click', () => applyDarkMode(!document.documentElement.classList.contains('dark')));
+            dragArea.addEventListener('dragover', (e) => { e.preventDefault(); dragArea.classList.add('drag-area-highlight'); });
+            dragArea.addEventListener('dragleave', (e) => { e.preventDefault(); dragArea.classList.remove('drag-area-highlight'); });
+            dragArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dragArea.classList.remove('drag-area-highlight');
+                handleFile(e.dataTransfer.files[0]);
+            });
+            batchUploadInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+            
+            updateQualityOptions();
+            fetchAndRenderHistory();
+            const preferredDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            applyDarkMode(localStorage.getItem('yt_dark_mode') === 'true' || (localStorage.getItem('yt_dark_mode') === null && preferredDark));
+            
+            // Appliquer le style de fond dynamique
+            const bgElement = document.querySelector('.bg-cover');
+            if (document.documentElement.classList.contains('dark')) {
+                bgElement.style.backgroundImage = 'linear-gradient(to bottom, #101623 0%, #030712 100%)';
+            } else {
+                bgElement.style.backgroundImage = 'linear-gradient(to top, #e6e9f0 0%, #eef1f5 100%)';
+            }
+            darkModeToggle.addEventListener('click', () => {
+                if (document.documentElement.classList.contains('dark')) {
+                    bgElement.style.backgroundImage = 'linear-gradient(to bottom, #101623 0%, #030712 100%)';
+                } else {
+                    bgElement.style.backgroundImage = 'linear-gradient(to top, #e6e9f0 0%, #eef1f5 100%)';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
